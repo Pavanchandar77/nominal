@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Documentation — NOMINAL</title>
-<meta name="description" content="NOMINAL documentation: the sheet language, tolerances and correlation groups, claims and derating, provenance tags, the function library, CLI and CI usage.">
-<link rel="canonical" href="https://nominal.dev/docs/">
+<title>Documentation — Aureline</title>
+<meta name="description" content="Aureline documentation: the sheet language, tolerances and correlation groups, claims and derating, provenance tags, the function library, CLI and CI usage.">
+<link rel="canonical" href="https://aureline.systems/docs/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/partials.js"></script>
@@ -40,13 +40,14 @@
   </aside>
 
   <article class="prose" style="padding-top:0">
+    <div class="doc-intro"><div class="soft-panel"><p class="page-kicker">AURELINE / DOCUMENTATION</p><strong>Write the intent. Read the evidence.</strong><span>Aureline is a local-first verification system for engineering models. These docs cover the sheet language, analysis methods, verification records, and the reality loop.</span></div><div class="soft-panel"><p class="page-kicker">QUICK START</p><strong>Three commands to a first result.</strong><span>Install nothing. Run locally. Keep the model, evidence, and report together.</span></div></div>
     <h1>Documentation</h1>
     <p class="meta">Everything you need to write a sheet, read a result, and trust it.</p>
 
     <h2 id="install">Install and run</h2>
     <p>Python 3.8 or newer is the only requirement. There is nothing to <code>pip install</code>.</p>
-    <pre class="code">unzip nominal-1.2.0.zip
-cd nominal
+    <pre class="code">unzip aureline-1.2.0.zip
+cd aureline
 python3 run.py</pre>
     <p>The interface opens at <code>127.0.0.1:4770</code>. It binds the loopback interface only, and
       the codebase contains no outbound network call.</p>
@@ -214,7 +215,7 @@ python3 run.py report FILE      <span class="c"># the full verification record</
     <pre class="code"><span class="c">- name: Verify design margins</span>
   run: |
     for s in design/*.gb; do
-      python3 nominal/run.py verify "$s" || exit 1
+      python3 aureline/run.py verify "$s" || exit 1
     done</pre>
     <p>Both Fail <b>and</b> Unknown return non-zero, because an unestablished claim is not a passing
       one.</p>

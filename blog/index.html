@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field notes — Aureline</title>
+<meta name="description" content="Aureline field notes on tolerance analysis, derating, worst-case circuit analysis, and the failure modes that survive review.">
+<link rel="canonical" href="https://aureline.systems/blog/">
+<meta property="og:title" content="Field notes — Aureline">
+<meta property="og:description" content="Practical engineering writing on uncertainty, verification, and the failures that reach production.">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/partials.js"></script>
+</head>
+<body data-base="../" data-year="2026">
+<div id="nav-slot"></div>
+
+<section class="page-hero">
+  <div class="wrap">
+    <p class="page-kicker">AURELINE / FIELD NOTES</p>
+    <h1>Make the failure<br><span>legible.</span></h1>
+    <p>Practical engineering writing on uncertainty, margin, and the details that determine whether a model survives contact with production.</p>
+  </div>
+</section>
+
+<section class="soft-section">
+  <div class="soft-shell">
+    <div class="posts">
+      <a class="post" href="mlcc-dc-bias-derating.html"><div class="pt">Your 100 µF capacitor is 34 µF</div><div class="pd">Class-2 ceramics can lose most of their capacitance under DC bias. Learn how to read the vendor curve and carry the derating into a rail droop calculation.</div><div class="pm">12 MIN READ · ANALOG / POWER</div></a>
+      <a class="post" href="worst-case-circuit-analysis.html"><div class="pt">Worst-case circuit analysis without a consultant</div><div class="pd">Why corner analysis and RSS disagree, when each is right, and how to get most of the value of formal WCCA in an afternoon.</div><div class="pm">15 MIN READ · METHOD</div></a>
+      <a class="post" href="i2c-pullup-resistor-sizing.html"><div class="pt">Sizing I²C pull-ups: the window nobody calculates</div><div class="pd">4k7 is a folk value, not an answer. Compute the legal range from sink current, rise time, and actual bus capacitance.</div><div class="pm">9 MIN READ · DIGITAL</div></a>
+    </div>
+    <div class="soft-card" style="margin-top:24px"><p class="page-kicker">EDITORIAL PROMISE</p><h2>Useful before clever.</h2><p>Every field note starts with a failure mode, makes the assumptions explicit, and ends with a calculation you can take back to a real design.</p></div>
+  </div>
+</section>
+
+<div id="footer-slot"></div>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentation — Aureline</title>
+<meta name="description" content="Aureline documentation: the sheet language, tolerances and correlation groups, claims and derating, provenance tags, the function library, CLI and CI usage.">
+<link rel="canonical" href="https://aureline.systems/docs/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/partials.js"></script>
+</head>
+<body data-base="../" data-year="2026">
+<div id="nav-slot"></div>
+
+<div class="wrap doclayout">
+  <aside class="docnav">
+    <strong>Start</strong>
+    <a href="#install">Install and run</a>
+    <a href="#first">Your first sheet</a>
+    <strong>Language</strong>
+    <a href="#language">Values and units</a>
+    <a href="#tolerance">Tolerance vs envelope</a>
+    <a href="#provenance">Provenance tags</a>
+    <a href="#correlation">Correlation groups</a>
+    <a href="#claims">Claims and derating</a>
+    <a href="#sweeps">Sweeps</a>
+    <strong>Results</strong>
+    <a href="#tristate">Pass, Fail, Unknown</a>
+    <a href="#worstcase">How worst case works</a>
+    <a href="#record">Verification record</a>
+    <strong>Reality loop</strong>
+    <a href="#builds">Freezing a build</a>
+    <a href="#calibration">Calibration gating</a>
+    <strong>Reference</strong>
+    <a href="#functions">Function library</a>
+    <a href="#cli">CLI</a>
+    <a href="#ci">Use in CI</a>
+    <a href="#limits">Honest limits</a>
+  </aside>
+
+  <article class="prose" style="padding-top:0">
+    <div class="doc-intro"><div class="soft-panel"><p class="page-kicker">AURELINE / DOCUMENTATION</p><strong>Write the intent. Read the evidence.</strong><span>Aureline is a local-first verification system for engineering models. These docs cover the sheet language, analysis methods, verification records, and the reality loop.</span></div><div class="soft-panel"><p class="page-kicker">QUICK START</p><strong>Three commands to a first result.</strong><span>Install nothing. Run locally. Keep the model, evidence, and report together.</span></div></div>
+    <h1>Documentation</h1>
+    <p class="meta">Everything you need to write a sheet, read a result, and trust it.</p>
+
+    <h2 id="install">Install and run</h2>
+    <p>Python 3.8 or newer is the only requirement. There is nothing to <code>pip install</code>.</p>
+    <pre class="code">unzip aureline-1.2.0.zip
+cd aureline
+python3 run.py</pre>
+    <p>The interface opens at <code>127.0.0.1:4770</code>. It binds the loopback interface only, and
+      the codebase contains no outbound network call.</p>
+
+    <h2 id="first">Your first sheet</h2>
+    <p>A sheet is plain text. Declare what you know, compute what follows, and state what must be true.</p>
+    <pre class="code"><span class="c">@title  5 V rail current limit</span>
+<span class="c">@mc     20000</span>
+
+<span class="c">&gt; A shunt sets the current limit. The claim is that the trip point stays</span>
+<span class="c">&gt; inside the load's tolerance across parts and temperature.</span>
+
+<span class="s">Vref</span>   = <span class="n">1.24</span> <span class="u">V</span> <span class="t">±2%</span>     <span class="g">{src: datasheet, ref: "LM317 Vref over temp"}</span>
+<span class="s">Rsense</span> = <span class="n">0.24</span> <span class="u">ohm</span> <span class="t">±1%</span>   <span class="g">{src: datasheet, pmax: 1 W}</span>
+<span class="s">Tamb</span>   = <span class="n">-10</span> <span class="u">degC</span> .. <span class="n">55</span> <span class="u">degC</span>  <span class="g">{src: spec}</span>
+
+<span class="s">Ilimit</span> = Vref / Rsense
+<span class="s">Pdiss</span>  = power_i(Ilimit, Rsense)
+
+<span class="k">assert</span> Ilimit <span class="k">in</span> <span class="n">5.2</span> <span class="u">A</span> <span class="t">±8%</span> : <span class="s">"load current limit window"</span>
+<span class="k">derate</span> Pdiss &lt; <span class="n">50%</span> <span class="k">of</span> Rsense.pmax <span class="k">as</span> shunt_power</pre>
+    <p>Save it, and the verdict updates as you type.</p>
+
+    <h2 id="language">Values and units</h2>
+    <p>Every quantity carries a dimension. Units participate in the computation — they are not
+      decoration on a string.</p>
+    <pre class="code">V = <span class="n">12</span> <span class="u">V</span>            R = <span class="n">10</span> <span class="u">kohm</span>        C = <span class="n">4.7</span> <span class="u">uF</span>
+L = <span class="n">10</span> <span class="u">uH</span>           f = <span class="n">500</span> <span class="u">kHz</span>        Rth = <span class="n">150</span> <span class="u">K/W</span>
+T = <span class="n">25</span> <span class="u">degC</span>         d = <span class="n">2</span> <span class="u">km</span>            g = <span class="n">9.81</span> <span class="u">m/s^2</span></pre>
+    <p><code>1 V + 1 W</code> is a compile error. So is converting volts to amps, or handing a
+      capacitance to a function expecting an inductance — and the error names the argument and points
+      a caret at the column.</p>
+    <p>Convert for display with <code>-&gt;</code>:</p>
+    <pre class="code">Tj = junction_temp(P, Rth, Tamb) -&gt; degC</pre>
+
+    <h2 id="tolerance">Tolerance vs envelope</h2>
+    <p>These are different things and the sheet distinguishes them.</p>
+    <table>
+      <tr><th>Written</th><th>Means</th></tr>
+      <tr><td class="mono">Vin = 12 V ±5%</td><td>Uncertainty about one true value — a part tolerance</td></tr>
+      <tr><td class="mono">Tamb = 0 degC .. 60 degC</td><td>An operating envelope the design must work across</td></tr>
+      <tr><td class="mono">Vos = 0 uV ±25 uV ~normal</td><td>Absolute tolerance, normally distributed (half-width = 3σ)</td></tr>
+      <tr><td class="mono">Ptx = 20 ±1</td><td>Dimensionless: ±1 absolute, so dB values behave sensibly</td></tr>
+    </table>
+    <div class="callout warn"><b>A percentage on a degC value is rejected</b>
+      <code>T = 25 degC ±5%</code> would apply the percentage to absolute kelvin, which is almost
+      never what you mean. Use <code>±5 K</code> or a range.</div>
+
+    <h2 id="provenance">Provenance tags</h2>
+    <p>It matters enormously whether a number came from a datasheet guarantee, a requirement you
+      imposed, or somebody's judgement. Say which:</p>
+    <pre class="code">Rth = <span class="n">150</span> <span class="u">K/W</span> <span class="t">±10%</span> <span class="g">{src: assumption, ref: "SOT-223 on 1in² pour;
+                             JEDEC figure is optimistic for our stackup"}</span></pre>
+    <table>
+      <tr><th>Tag</th><th>Meaning</th><th>Bounded without a tolerance?</th></tr>
+      <tr><td class="mono">datasheet</td><td>A manufacturer guarantee</td><td>Yes — a limit is a bound</td></tr>
+      <tr><td class="mono">spec</td><td>A requirement you impose</td><td>Yes — bounded by definition</td></tr>
+      <tr><td class="mono">measured</td><td>An empirical observation</td><td>No — needs its own uncertainty</td></tr>
+      <tr><td class="mono">assumption</td><td>Engineering judgement</td><td>No — unbounded until stated</td></tr>
+      <tr><td>untagged</td><td>Treated as an assumption</td><td>No</td></tr>
+    </table>
+    <p>A bare <code>Rth = 150 K/W</code> with no tolerance and no tag is an <b>unstated assumption</b>,
+      and any claim resting on it resolves <b>Unknown</b> rather than Pass.</p>
+
+    <h2 id="correlation">Correlation groups</h2>
+    <p>Parts that move together must be declared, or the analysis lies in both directions — Monte
+      Carlo becomes optimistic and worst case enumerates corners that physically cannot occur.</p>
+    <pre class="code">R1 = <span class="n">10</span> <span class="u">kohm</span> <span class="t">±1%</span> <span class="g">{lot: net1}</span>
+R2 = <span class="n">20</span> <span class="u">kohm</span> <span class="t">±1%</span> <span class="g">{lot: net1}</span>   <span class="c"># same reel / matched network</span></pre>
+    <p>Members of a group share one normalised deviation. Corners enumerate over groups, Monte Carlo
+      draws one deviation per group, and RSS sums contributions within a group before combining
+      groups in quadrature. An input with no <code>lot</code> is its own group, which recovers the
+      fully independent case exactly.</p>
+
+    <h2 id="claims">Claims and derating</h2>
+    <pre class="code"><span class="k">assert</span> Vout <span class="k">in</span> <span class="n">3.3</span> <span class="u">V</span> <span class="t">±2%</span> : <span class="s">"why this matters"</span>   <span class="c"># window</span>
+<span class="k">assert</span> err  <span class="k">in</span> <span class="n">-2%</span> .. <span class="n">2%</span>                    <span class="c"># range</span>
+<span class="k">assert</span> Tj &lt; Tj_max                            <span class="c"># comparison</span>
+<span class="k">derate</span> P &lt; <span class="n">80%</span> <span class="k">of</span> R.pmax <span class="k">as</span> r_power         <span class="c"># derating policy</span></pre>
+    <p>A <code>derate</code> is not just an assert with arithmetic — it reports applied stress, the
+      rated limit, the derating factor, utilisation and remaining margin as a table you can hand to a
+      reviewer. Absolute maxima are destruction limits, not operating limits, and the red team will
+      say so if you check against one directly.</p>
+
+    <h2 id="sweeps">Sweeps</h2>
+    <pre class="code"><span class="k">sweep</span> Iload <span class="k">from</span> <span class="n">120</span> <span class="u">mA</span> <span class="k">to</span> <span class="n">220</span> <span class="u">mA</span> <span class="k">steps</span> <span class="n">40</span> <span class="k">of</span> Tj, Pdiss</pre>
+    <p>The ±3σ band is recomputed along the sweep rather than held constant, so it widens where the
+      design is genuinely more sensitive.</p>
+
+    <h2 id="tristate">Pass, Fail, Unknown</h2>
+    <p>A claim resolves <b>Unknown</b> whenever a Pass would have required assuming something nobody
+      stated:</p>
+    <ul>
+      <li><b>unbounded</b> — it rests on a value with no stated uncertainty</li>
+      <li><b>validity</b> — a model was used outside its published domain</li>
+      <li><b>sampled</b> — the corner search was sampled, not enumerated</li>
+      <li><b>nonmonotone</b> — the extreme may lie between corners, not at one</li>
+      <li><b>faults</b> — the arithmetic faulted inside the declared space</li>
+    </ul>
+    <p>Note the asymmetry that makes this sound: sampling can prove <i>failure</i>, because a
+      violating point is a counterexample. It can never prove success. So a sampled search that finds
+      a violation still returns Fail; one that finds nothing returns Unknown.</p>
+
+    <h2 id="worstcase">How worst case works</h2>
+    <p>Corners are enumerated exhaustively up to 2<sup>14</sup> combinations of correlation groups.
+      Beyond that the search samples, and says so.</p>
+    <p>Corner enumeration alone finds the true extreme only where the response is monotone in every
+      variable. Where it isn't — a product like <code>V·(V−Vo)</code>, a resonance, anything with an
+      interior optimum — the extreme sits <i>between</i> corners. So after enumerating, a coordinate
+      search (coarse grid, then golden section) runs from the best corners:</p>
+    <table>
+      <tr><th>Method</th><th class="num">Result</th></tr>
+      <tr><td>Corners alone</td><td class="num">−600 mW … 30 W</td></tr>
+      <tr><td>With interior refinement</td><td class="num">−625 mW … 30 W</td></tr>
+      <tr><td>Analytic minimum</td><td class="num">−625 mW at Vin = 2.5 V</td></tr>
+    </table>
+    <p>And the claim still resolves Unknown, because a search result is not an enumeration.</p>
+
+    <h2 id="record">Verification record</h2>
+    <p>Every run carries a model hash (the sheet source), a component-dataset hash (E-series tables,
+      validity domains, function signatures, constants) and an analysis hash. Same sheet, same seed,
+      same engine version gives a bit-identical analysis hash. A mismatch means the model, the data or
+      the solver changed — which is exactly when a stored conclusion stops being evidence.</p>
+
+    <h2 id="builds">Freezing a build</h2>
+    <p>A build snapshots the predictions a run made along with those hashes. Measurements pair against
+      the <b>frozen</b> prediction, never against the current sheet — otherwise editing the model
+      silently rewrites history and every residual becomes meaningless. This is enforced: a
+      measurement without a build is rejected.</p>
+
+    <h2 id="calibration">Calibration gating</h2>
+    <p>A correction is applied only when the data supports one:</p>
+    <table>
+      <tr><th>Verdict</th><th>When</th></tr>
+      <tr><td class="mono">insufficient_evidence</td><td>Fewer than 5 paired measurements (4 if conditions match)</td></tr>
+      <tr><td class="mono">not_significant</td><td>The 95% confidence interval on the mean residual contains zero</td></tr>
+      <tr><td class="mono">applicable</td><td>Bias is significant — the correction is applied and shown with its interval</td></tr>
+    </table>
+    <p>Residuals on interval-scale quantities stay absolute: predicting 75.9 °C and measuring 78.2 °C
+      is a 2.3 K error, not the 0.66% you get by dividing absolute kelvin.</p>
+    <p>The most diagnostic number in the whole loop is <b>interval coverage</b> — how often reality
+      landed inside your predicted worst case. A tool claiming worst-case bounds that captures reality
+      60% of the time isn't conservative. It's wrong, and now it knows.</p>
+
+    <h2 id="functions">Function library</h2>
+    <p>116 functions, all dimension-checked, 22 with declared validity domains.</p>
+    <table>
+      <tr><th>Domain</th><th>Includes</th></tr>
+      <tr><td>Analog, power, thermal</td><td>dividers, Johnson and shot noise, junction temperature, buck/boost/LDO, capacitor droop and energy, RC/RL/LC, ADC LSB/SNR/ENOB, copper trace resistance, IPC-2221 trace width, MLCC DC-bias derating</td></tr>
+      <tr><td>Digital, timing</td><td>I²C pull-up window, logic noise margins, crystal load caps, setup/hold slack, CMOS dynamic power, Johnson knee frequency, baud error</td></tr>
+      <tr><td>RF, signal integrity</td><td>dBm↔W, FSPL, noise floor, Friis cascade NF, skin depth, Γ/VSWR/return loss, microstrip and stripline impedance, critical length</td></tr>
+      <tr><td>E-series</td><td><code>e3</code>…<code>e192</code> nearest/up/down, from the published IEC 60063 tables including the standard's irregular values</td></tr>
+    </table>
+    <p>Empirical models say so in their documentation and carry validity domains. They exist so the
+      effect is never silently zero — confirm against vendor data before production.</p>
+
+    <h2 id="cli">CLI</h2>
+    <pre class="code">python3 run.py                  <span class="c"># start the app</span>
+python3 run.py --port 5000      <span class="c"># choose a port</span>
+python3 run.py verify FILE      <span class="c"># exits 0 only on Pass</span>
+python3 run.py report FILE      <span class="c"># the full verification record</span></pre>
+
+    <h2 id="ci">Use in CI</h2>
+    <p>Sheets are plain text — diff them, review them in a pull request, blame your margins.</p>
+    <pre class="code"><span class="c">- name: Verify design margins</span>
+  run: |
+    for s in design/*.gb; do
+      python3 aureline/run.py verify "$s" || exit 1
+    done</pre>
+    <p>Both Fail <b>and</b> Unknown return non-zero, because an unestablished claim is not a passing
+      one.</p>
+
+    <h2 id="limits">Honest limits</h2>
+    <ul>
+      <li>Worst case is exhaustive to 2<sup>14</sup> corners; beyond that it samples, labels the
+        result an estimate, and refuses to call a clean sample a Pass.</li>
+      <li>Interior refinement is a search, not a proof. It improves the bound and flags that it did.</li>
+      <li>RSS is first-order; strongly non-linear sheets should lean on Monte Carlo.</li>
+      <li>The MLCC bias model is a screening curve, not your vendor's data.</li>
+      <li>Correlation is all-or-nothing per group; partial correlation coefficients aren't modelled.</li>
+      <li>This proves your <i>model</i>. It cannot know physics you didn't write down — which is what
+        the measurement loop is for.</li>
+    </ul>
+  </article>
+</div>
+
+<div id="footer-slot"></div>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MLCC DC Bias Derating: Why Your 100 µF Capacitor Is Really 34 µF</title>
+<meta name="description" content="Class-2 ceramic capacitors lose most of their capacitance under DC bias. How much, why it happens, how to read the vendor curve, and how to put it in your rail droop calculation.">
+<link rel="canonical" href="https://aureline.systems/blog/mlcc-dc-bias-derating.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Your 100 µF capacitor is 34 µF: MLCC DC bias derating">
+<meta property="og:description" content="A Class-2 ceramic at two-thirds of rated voltage can lose most of its capacitance. It's on the datasheet and rarely in the calculation.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/partials.js"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle",
+"headline":"MLCC DC Bias Derating: Why Your 100 µF Capacitor Is Really 34 µF",
+"description":"Class-2 ceramic capacitors lose most of their capacitance under DC bias.",
+"datePublished":"2026-08-18","author":{"@type":"Organization","name":"Aureline Systems"}}
+</script>
+</head>
+<body data-base="../" data-year="2026">
+<div id="nav-slot"></div>
+<div class="article-body">
+<article class="prose">
+  <h1>Your 100 µF capacitor is 34 µF</h1>
+  <p class="meta">MLCC DC bias derating · 12 min read · Updated August 2026</p>
+
+  <p>A designer picks a 100 µF X5R in 1210 for a rail that has to survive a 1.2 A load step. The
+    droop calculation says 115 mV against a 150 mV budget. Comfortable. The board comes back and the
+    FPGA browns out.</p>
+
+  <p>Nothing was wrong with the arithmetic. The capacitor was wrong — or rather, the capacitance was.
+    At 5 V of DC bias, that part is not 100 µF.</p>
+
+  <h2>What's actually happening</h2>
+
+  <p>Class-2 ceramics (X5R, X7R, Y5V and friends) use ferroelectric dielectrics — barium titanate and
+    its relatives. The high permittivity that lets you fit 100 µF into a 1210 package comes from
+    domains in the ceramic that reorient under an applied field.</p>
+
+  <p>Apply a DC bias and those domains progressively align. Once aligned they can no longer respond to
+    the small AC signal you're measuring capacitance with, so the effective capacitance falls. Push
+    the bias high enough and the dielectric saturates.</p>
+
+  <p>Class-1 dielectrics (C0G/NP0) use a completely different mechanism — paraelectric, not
+    ferroelectric — and have essentially <b>no</b> bias dependence. That's why they're stable and also
+    why you can't get much capacitance in a small package.</p>
+
+  <blockquote>The rule of thumb: if the dielectric code has a temperature-range letter in it (X5R,
+    X7R, Y5V), it derates with bias. C0G/NP0 does not.</blockquote>
+
+  <h2>How much do you lose?</h2>
+
+  <p>Enough to matter, and it gets worse as packages shrink. The physics scales with field strength,
+    and a smaller package means a thinner dielectric layer for the same rated voltage — so the same
+    applied volts produce a higher field.</p>
+
+  <p>Rough behaviour for X5R/X7R at 50% of rated voltage:</p>
+
+  <table>
+    <tr><th>Case size</th><th class="num">Typical retention at 50% V<sub>R</sub></th></tr>
+    <tr><td>0402</td><td class="num">~40–55%</td></tr>
+    <tr><td>0603</td><td class="num">~50–65%</td></tr>
+    <tr><td>0805</td><td class="num">~60–72%</td></tr>
+    <tr><td>1206</td><td class="num">~68–80%</td></tr>
+    <tr><td>1210</td><td class="num">~72–84%</td></tr>
+  </table>
+
+  <p>These are indicative, not authoritative — the spread between manufacturers and between part
+    numbers within a manufacturer is large. Always pull the actual bias curve for the actual part.
+    Murata, TDK, Samsung and KEMET all publish them, and Murata's SimSurfing and TDK's SEAT tools give
+    you the curve interactively.</p>
+
+  <div class="callout warn"><b>The compounding trap</b>
+    Bias derating stacks with two other losses people forget. Initial tolerance on a bulk MLCC is
+    often ±20% (M) and sometimes −20/+80% (Z) on cheap parts. Temperature adds another ±15% for X7R
+    across its range. Multiply the three and a nameplate 100 µF can legitimately be under 30 µF at the
+    corner.</p></div>
+
+  <h2>Working it through</h2>
+
+  <p>Take the case from the top. A 100 µF X5R 1210 rated 16 V, sitting on a 5 V rail, holding up a
+    1.2 A load step for the 8 µs it takes the regulator loop to respond.</p>
+
+  <p>The droop is the decoupling equation:</p>
+
+  <pre class="code">ΔV = I · Δt / C</pre>
+
+  <p><b>With nameplate capacitance:</b></p>
+  <pre class="code">ΔV = 1.2 A × 8 µs / 100 µF = 96 mV      <span class="c">✓ comfortably under 150 mV</span></pre>
+
+  <p><b>With bias derating alone</b> (5 V on a 16 V part is 31% of rated, call it 84% retention for
+    1210 X5R):</p>
+  <pre class="code">C_eff = 100 µF × 0.84 = 84 µF
+ΔV    = 1.2 A × 8 µs / 84 µF = 114 mV   <span class="c">✓ still passes</span></pre>
+
+  <p><b>Now at the corner</b> — M tolerance at −20%, X5R temperature at −15%, load step 10% high, loop
+    response 25% slow:</p>
+  <pre class="code">C_wc = 100 µF × 0.84 × 0.80 × 0.85 = 57 µF
+ΔV   = 1.32 A × 10 µs / 57 µF = 232 mV  <span class="c">✗ 55% over budget</span></pre>
+
+  <p>Nominal passes by a comfortable margin. The corner misses by half again. This is the single most
+    common way a decoupling design that looked fine on the bench fails in production — and note that
+    nothing here required an exotic failure. Every factor was on a datasheet.</p>
+
+  <h2>What to do about it</h2>
+
+  <ol>
+    <li><b>Derate the part, not the calculation.</b> Put the effective capacitance in the maths, not a
+      mental safety factor at the end. Safety factors get argued away in reviews; a number in the
+      spreadsheet doesn't.</li>
+    <li><b>Buy voltage headroom.</b> A 25 V part on a 5 V rail sits at 20% of rated instead of 31%,
+      and the retention curve is steepest at the low end. It's usually cheaper than going up a case
+      size.</li>
+    <li><b>Buy package, not capacitance.</b> Two 47 µF in 1210 will often beat one 100 µF in 0805
+      once bias is accounted for, at similar cost and better ESR.</li>
+    <li><b>Mix dielectrics.</b> C0G/NP0 for anything where the value has to be right — timing,
+      filters, feedback compensation. Class 2 only for bulk.</li>
+    <li><b>Check the corner, not the nominal.</b> If your calculation only evaluates at nameplate
+      values, it isn't a margin analysis.</li>
+  </ol>
+
+  <h2>Putting it in a sheet</h2>
+
+  <p>This is exactly the kind of stack-up that's tedious by hand and trivial to get wrong in a
+    spreadsheet, because the losses multiply and every one of them has its own corner. In
+    <a href="../index.html">Aureline</a> the model is explicit and the corner is enumerated for you:</p>
+
+  <pre class="code"><span class="s">Vrail</span>     = <span class="n">5</span> <span class="u">V</span> <span class="t">±2%</span>      <span class="g">{src: datasheet}</span>
+<span class="s">C_nom</span>     = <span class="n">100</span> <span class="u">uF</span> <span class="t">±20%</span>  <span class="g">{src: datasheet, part: "X5R 1210, M-tol"}</span>
+<span class="s">V_rated</span>   = <span class="n">16</span> <span class="u">V</span>          <span class="g">{src: datasheet}</span>
+<span class="s">Istep</span>     = <span class="n">1.2</span> <span class="u">A</span> <span class="t">±10%</span>   <span class="g">{src: spec}</span>
+<span class="s">t_resp</span>    = <span class="n">8</span> <span class="u">us</span> <span class="t">±25%</span>    <span class="g">{src: assumption, ref: "loop bandwidth, rev B bench data"}</span>
+<span class="s">droop_max</span> = <span class="n">150</span> <span class="u">mV</span>        <span class="g">{src: spec}</span>
+
+<span class="s">C_eff</span> = mlcc_cap(C_nom, Vrail, V_rated, <span class="s">"X5R"</span>, <span class="s">"1210"</span>)
+<span class="s">droop</span> = cap_droop(Istep, t_resp, C_eff)
+
+<span class="k">assert</span> droop &lt; droop_max : <span class="s">"rail must stay above brown-out"</span>
+<span class="k">assert</span> C_eff &gt; <span class="n">50</span> <span class="u">uF</span>      : <span class="s">"minimum bulk from the FPGA power spec"</span></pre>
+
+  <div class="verdict-line"><span class="tag fail">Fail</span>
+    <span style="color:var(--text-2)">64.4 mV … 198.3 mV against &lt; 150 mV · nominal passes,
+      worst case doesn't · Monte Carlo yield 91.2%</span></div>
+
+  <p style="margin-top:18px">And the attribution tells you where to spend your effort: <code>t_resp</code>
+    at 55.5%, <code>C_nom</code> at 35.6%, <code>Istep</code> at 8.9%. Halving the capacitor tolerance
+    moves measured yield from 91.2% to 96.2% — which is a re-simulation, not a rule of thumb.</p>
+
+  <div class="callout"><b>A caveat worth stating</b>
+    Any built-in bias model — including ours — is a screening estimate. It exists so the effect is
+    never silently zero in your arithmetic. Before production, replace it with the vendor's measured
+    curve for the exact part number. The point of the model is to stop you shipping a calculation
+    that assumed 100% retention.</div>
+
+  <h2>Further reading</h2>
+  <ul>
+    <li>Murata SimSurfing and TDK SEAT — interactive bias and temperature curves per part number</li>
+    <li>Your vendor's "Capacitance change vs DC bias" characteristic chart, usually near the back of
+      the datasheet</li>
+    <li>Related: <a href="worst-case-circuit-analysis.html">Worst-case circuit analysis without a
+      consultant</a></li>
+  </ul>
+
+  <div class="callout" style="margin-top:38px"><b>Check this on your own design</b>
+    Aureline is free for personal and non-commercial use, runs entirely offline, and needs nothing
+    but Python 3. <a href="../pricing.html#download">Download it here</a>.</div>
+</article>
+</div>
+<div id="footer-slot"></div>
+</body>
+</html>

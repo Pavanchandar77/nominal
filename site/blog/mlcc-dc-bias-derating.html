@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MLCC DC Bias Derating: Why Your 100 µF Capacitor Is Really 34 µF</title>
 <meta name="description" content="Class-2 ceramic capacitors lose most of their capacitance under DC bias. How much, why it happens, how to read the vendor curve, and how to put it in your rail droop calculation.">
-<link rel="canonical" href="https://nominal.dev/blog/mlcc-dc-bias-derating.html">
+<link rel="canonical" href="https://aureline.systems/blog/mlcc-dc-bias-derating.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Your 100 µF capacitor is 34 µF: MLCC DC bias derating">
 <meta property="og:description" content="A Class-2 ceramic at two-thirds of rated voltage can lose most of its capacitance. It's on the datasheet and rarely in the calculation.">
@@ -16,12 +16,12 @@
 {"@context":"https://schema.org","@type":"TechArticle",
 "headline":"MLCC DC Bias Derating: Why Your 100 µF Capacitor Is Really 34 µF",
 "description":"Class-2 ceramic capacitors lose most of their capacitance under DC bias.",
-"datePublished":"2026-08-18","author":{"@type":"Organization","name":"NOMINAL"}}
+"datePublished":"2026-08-18","author":{"@type":"Organization","name":"Aureline Systems"}}
 </script>
 </head>
 <body data-base="../" data-year="2026">
 <div id="nav-slot"></div>
-<div class="wrap read">
+<div class="article-body">
 <article class="prose">
   <h1>Your 100 µF capacitor is 34 µF</h1>
   <p class="meta">MLCC DC bias derating · 12 min read · Updated August 2026</p>
@@ -125,7 +125,7 @@
 
   <p>This is exactly the kind of stack-up that's tedious by hand and trivial to get wrong in a
     spreadsheet, because the losses multiply and every one of them has its own corner. In
-    <a href="../index.html">NOMINAL</a> the model is explicit and the corner is enumerated for you:</p>
+    <a href="../index.html">Aureline</a> the model is explicit and the corner is enumerated for you:</p>
 
   <pre class="code"><span class="s">Vrail</span>     = <span class="n">5</span> <span class="u">V</span> <span class="t">±2%</span>      <span class="g">{src: datasheet}</span>
 <span class="s">C_nom</span>     = <span class="n">100</span> <span class="u">uF</span> <span class="t">±20%</span>  <span class="g">{src: datasheet, part: "X5R 1210, M-tol"}</span>
@@ -164,7 +164,7 @@
   </ul>
 
   <div class="callout" style="margin-top:38px"><b>Check this on your own design</b>
-    NOMINAL is free for personal and non-commercial use, runs entirely offline, and needs nothing
+    Aureline is free for personal and non-commercial use, runs entirely offline, and needs nothing
     but Python 3. <a href="../pricing.html#download">Download it here</a>.</div>
 </article>
 </div>
