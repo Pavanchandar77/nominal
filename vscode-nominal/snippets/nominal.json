@@ -1,0 +1,76 @@
+{
+  "Header Directives": {
+    "prefix": "meta",
+    "body": [
+      "@title  ${1:Design Title}",
+      "@rev    ${2:1}",
+      "@mc     ${3:20000}",
+      "@seed   ${4:1}",
+      ""
+    ],
+    "description": "NOMINAL metadata header block"
+  },
+  "Toleranced Input": {
+    "prefix": "in",
+    "body": [
+      "${1:Vin} = ${2:12 V} +- ${3:5%} {src: ${4|datasheet,spec,measured,assumption|}, ref: \"${5:datasheet note}\"}"
+    ],
+    "description": "Toleranced input declaration with provenance"
+  },
+  "Resistor Declaration": {
+    "prefix": "res",
+    "body": [
+      "${1:R1} = ${2:10 kohm} +- ${3:1%} {src: datasheet, part: \"${4:RC0603FR-0710KL}\", pmax: ${5:100 mW}}"
+    ],
+    "description": "Resistor input with tolerance, MPN, and power rating"
+  },
+  "Capacitor Declaration (MLCC)": {
+    "prefix": "cap",
+    "body": [
+      "${1:C1} = ${2:10 uF} +- ${3:10%} {src: datasheet, vmax: ${4:25 V}, dielectric: \"${5:X7R}\", case: \"${6:0805}\"}"
+    ],
+    "description": "MLCC capacitor input with DC-bias parameters"
+  },
+  "Operating Envelope": {
+    "prefix": "range",
+    "body": [
+      "${1:Tamb} = ${2:-20 degC} .. ${3:85 degC} {src: spec}"
+    ],
+    "description": "Operating envelope (range input)"
+  },
+  "Resistor Divider": {
+    "prefix": "divider",
+    "body": [
+      "${1:Vout} = divider(${2:Vin}, ${3:R1}, ${4:R2})"
+    ],
+    "description": "Voltage divider calculation"
+  },
+  "Window Assertion": {
+    "prefix": "assertwin",
+    "body": [
+      "assert ${1:Vout} in ${2:3.3 V} +- ${3:2.5%} : \"${4:load supply regulation window}\""
+    ],
+    "description": "Tolerance window assertion claim"
+  },
+  "Threshold Assertion": {
+    "prefix": "assert",
+    "body": [
+      "assert ${1:Tj} < ${2:Tj_max} : \"${3:junction temperature limit}\""
+    ],
+    "description": "Upper/lower threshold assertion claim"
+  },
+  "Derating Check": {
+    "prefix": "derate",
+    "body": [
+      "derate ${1:P_R1} < ${2:50%} of ${3:R1.pmax} as ${4:r1_power} : \"${5:derating policy}\""
+    ],
+    "description": "Component derating claim against manufacturer rating"
+  },
+  "Parametric Sweep": {
+    "prefix": "sweep",
+    "body": [
+      "sweep ${1:Vin} from ${2:9 V} to ${3:16 V} steps ${4:40} of ${5:Vout}"
+    ],
+    "description": "Parametric sweep with sensitivity band"
+  }
+}

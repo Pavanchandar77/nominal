@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sizing I²C Pull-Up Resistors: The Window Nobody Calculates</title>
+<meta name="description" content="4k7 is a folk value. The legal pull-up range is bounded below by the weakest device's sink current and above by rise time into bus capacitance. How to compute both ends and check the window is still open.">
+<link rel="canonical" href="https://nominal.dev/blog/i2c-pullup-resistor-sizing.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sizing I²C pull-ups: the window nobody calculates">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/partials.js"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle",
+"headline":"Sizing I2C Pull-Up Resistors: The Window Nobody Calculates",
+"datePublished":"2026-08-18","author":{"@type":"Organization","name":"NOMINAL"}}
+</script>
+</head>
+<body data-base="../" data-year="2026">
+<div id="nav-slot"></div>
+<div class="wrap read">
+<article class="prose">
+  <h1>Sizing I²C pull-ups: the window nobody calculates</h1>
+  <p class="meta">Digital · 9 min read · Updated August 2026</p>
+
+  <p>Ask ten engineers what pull-up to use on an I²C bus and most will say 4k7. It's usually fine,
+    which is exactly the problem — it's a folk value that works often enough that nobody checks, right
+    up until the bus has twelve devices on a long ribbon cable and stops working intermittently at
+    temperature.</p>
+
+  <p>I²C is open-drain. Devices only pull <i>down</i>; the resistor pulls up. That gives you two hard
+    constraints pushing from opposite directions, and a window between them that closes as your bus
+    grows.</p>
+
+  <h2>The lower bound: the weakest device must still pull low</h2>
+
+  <p>Every device on the bus has to sink enough current through your pull-up to get the line below
+    V<sub>OL(max)</sub> — typically 0.4 V. The smallest legal resistor is set by the weakest sink on
+    the bus:</p>
+
+  <pre class="code">R_min = (V_DD − V_OL) / I_OL</pre>
+
+  <p>With a 3.3 V rail, V<sub>OL</sub> of 0.4 V and a device that can only sink 3 mA:</p>
+
+  <pre class="code">R_min = (3.3 − 0.4) / 3 mA = 967 Ω</pre>
+
+  <div class="callout warn"><b>Use the weakest device, not the controller</b>
+    The MCU can usually sink 20 mA. That sensor with a 3 mA specification is the one that sets your
+    limit — and it's easy to miss when you add a part late in the design.</div>
+
+  <h2>The upper bound: rise time into bus capacitance</h2>
+
+  <p>Pulling low is active and fast. Pulling high is an RC charge through your resistor into the total
+    bus capacitance, and the spec caps how long that may take: 1000 ns in standard mode, 300 ns in
+    fast mode, 120 ns in fast-mode plus.</p>
+
+  <p>The line has to rise from 0.3·V<sub>DD</sub> to 0.7·V<sub>DD</sub>, which is 0.8473 time
+    constants, so:</p>
+
+  <pre class="code">R_max = t_r / (0.8473 × C_bus)</pre>
+
+  <p>With 120 pF of bus capacitance and a 300 ns fast-mode limit:</p>
+
+  <pre class="code">R_max = 300 ns / (0.8473 × 120 pF) = 2.95 kΩ</pre>
+
+  <p>So the legal window here is roughly <b>967 Ω to 2.95 kΩ</b> — and note that the folk value of
+    4k7 is <i>outside</i> it. On this bus, 4k7 violates the fast-mode rise time.</p>
+
+  <h2>Where the capacitance comes from</h2>
+
+  <p>C<sub>bus</sub> is the number people guess at, and it's usually higher than the guess. It's the
+    sum of:</p>
+
+  <ul>
+    <li><b>Device pin capacitance</b> — around 5–10 pF each, and it adds up fast on a busy bus</li>
+    <li><b>Trace capacitance</b> — roughly 1–2 pF per cm on typical FR4 microstrip</li>
+    <li><b>Connectors and cabling</b> — the big one. Ribbon cable runs 40–70 pF per metre. A one-metre
+      cable can single-handedly double your bus capacitance</li>
+    <li><b>Test points, scope probes, level shifters, isolators</b> — all real, all frequently forgotten</li>
+  </ul>
+
+  <p>The specification caps C<sub>bus</sub> at 400 pF for standard and fast mode. At 400 pF and fast
+    mode, R<sub>max</sub> collapses to about 885 Ω — which is <i>below</i> the 967 Ω lower bound from
+    our 3 mA device. <b>The window has closed entirely.</b> No resistor value works.</p>
+
+  <p>That's not a hypothetical. It's what "the bus works on the bench but not with the cable attached"
+    looks like, and the fix isn't a different resistor — it's fewer devices per segment, a bus buffer,
+    a shorter cable, or dropping to standard mode.</p>
+
+  <h2>The bit that's usually skipped: check the window at the corner</h2>
+
+  <p>Both bounds move with things that vary. V<sub>DD</sub> has a tolerance. Bus capacitance is an
+    estimate with real spread. The resistor itself is ±1%. Compute the window at nominal and you can
+    easily conclude there's comfortable headroom when at the corner there's none.</p>
+
+  <pre class="code"><span class="s">Vdd</span>     = <span class="n">3.3</span> <span class="u">V</span> <span class="t">±5%</span>    <span class="g">{src: datasheet}</span>
+<span class="s">C_bus</span>   = <span class="n">120</span> <span class="u">pF</span> <span class="t">±30%</span> <span class="g">{src: assumption, ref: "pin + trace + connector estimate"}</span>
+<span class="s">t_r_max</span> = <span class="n">300</span> <span class="u">ns</span>        <span class="g">{src: spec, ref: "I2C fast mode"}</span>
+<span class="s">V_ol</span>    = <span class="n">0.4</span> <span class="u">V</span>        <span class="g">{src: datasheet, ref: "weakest device VOL at 3 mA"}</span>
+<span class="s">I_ol</span>    = <span class="n">3</span> <span class="u">mA</span>          <span class="g">{src: datasheet}</span>
+<span class="s">Rp</span>      = <span class="n">2.2</span> <span class="u">kohm</span> <span class="t">±1%</span> <span class="g">{src: datasheet}</span>
+
+<span class="s">Rp_min</span> = i2c_rp_min(Vdd, V_ol, I_ol)
+<span class="s">Rp_max</span> = i2c_rp_max(t_r_max, C_bus)
+<span class="s">t_rise</span> = <span class="n">0.8473</span> * Rp * C_bus
+<span class="s">I_sink</span> = pullup_current(Vdd, V_ol, Rp)
+
+<span class="k">assert</span> Rp &gt; Rp_min : <span class="s">"weakest device must reach a legal VOL"</span>
+<span class="k">assert</span> Rp &lt; Rp_max : <span class="s">"rise time at max bus capacitance"</span>
+<span class="k">assert</span> t_rise &lt; t_r_max
+<span class="k">assert</span> I_sink &lt; I_ol
+
+<span class="k">sweep</span> C_bus <span class="k">from</span> <span class="n">40</span> <span class="u">pF</span> <span class="k">to</span> <span class="n">250</span> <span class="u">pF</span> <span class="k">steps</span> <span class="n">40</span> <span class="k">of</span> t_rise, Rp_max</pre>
+
+  <div class="verdict-line"><span class="tag pass">Pass</span>
+    <span style="color:var(--text-2)">4 of 4 claims established across the whole declared space</span></div>
+
+  <p style="margin-top:18px">The sweep is the useful part: it shows you the capacitance at which the
+    window shuts, so you know how much headroom you have before the next device or the next metre of
+    cable breaks the bus.</p>
+
+  <h2>Practical guidance</h2>
+
+  <ul>
+    <li><b>Compute both bounds before choosing a value.</b> Pick something near the geometric mean of
+      the window, not a habit.</li>
+    <li><b>Measure C<sub>bus</sub> rather than guessing</b> once hardware exists — scope the rise time
+      with a known resistor and back it out. Then update your assumption.</li>
+    <li><b>Watch mixed-voltage buses.</b> Level shifters add capacitance and their own V<sub>OL</sub>
+      behaviour on both sides.</li>
+    <li><b>Lower resistance costs power.</b> At 1 kΩ and 3.3 V, a held-low line burns about 3 mA. On a
+      battery device with a chatty bus, that matters.</li>
+    <li><b>If the window closes, change the topology.</b> Bus buffer, segment the bus, shorten the
+      cable, or drop to standard mode. No resistor value rescues a closed window.</li>
+  </ul>
+
+  <div class="callout" style="margin-top:38px"><b>Check your own bus</b>
+    NOMINAL ships this as a worked example. It's free for personal and non-commercial use, runs
+    offline, and needs only Python 3. <a href="../pricing.html#download">Download it here</a>.</div>
+</article>
+</div>
+<div id="footer-slot"></div>
+</body>
+</html>

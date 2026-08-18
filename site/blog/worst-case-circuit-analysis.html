@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Worst-Case Circuit Analysis Without a Consultant</title>
+<meta name="description" content="What WCCA actually involves, why corner analysis and RSS disagree, when each is right, and how to get most of the value of a formal worst-case analysis in an afternoon.">
+<link rel="canonical" href="https://nominal.dev/blog/worst-case-circuit-analysis.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Worst-case circuit analysis without a consultant">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/partials.js"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle",
+"headline":"Worst-Case Circuit Analysis Without a Consultant",
+"datePublished":"2026-08-18","author":{"@type":"Organization","name":"NOMINAL"}}
+</script>
+</head>
+<body data-base="../" data-year="2026">
+<div id="nav-slot"></div>
+<div class="wrap read">
+<article class="prose">
+  <h1>Worst-case circuit analysis without a consultant</h1>
+  <p class="meta">Method · 15 min read · Updated August 2026</p>
+
+  <p>Worst-case circuit analysis is the discipline of proving a circuit meets its requirements not at
+    nominal, but across every combination of component tolerance, temperature, ageing and supply
+    variation it will ever see.</p>
+
+  <p>In aerospace and defence it's mandatory and there are firms that do nothing else, charging six
+    figures per board to produce the binder. Everywhere else it's largely absent — not because
+    engineers don't care, but because the training is long, the tooling is specialist, and the
+    spreadsheet everyone actually uses can't express it.</p>
+
+  <p>Most of the value doesn't require any of that. Here's what the method actually is.</p>
+
+  <h2>The three ways to combine tolerances</h2>
+
+  <p>Everything in WCCA comes down to one question: given inputs that each vary, how far can the
+    output move? There are three standard answers and they disagree, sometimes by a factor of three.</p>
+
+  <h3>1. Extreme value analysis (corner analysis)</h3>
+  <p>Push every input to whichever end of its range makes the output worst, simultaneously. For a
+    function of <i>n</i> toleranced inputs that's 2<sup>n</sup> corners.</p>
+  <p><b>Gives you:</b> a bound nothing can exceed. <b>Costs you:</b> pessimism — the probability of
+    every part being at its limit in the same direction is vanishingly small.</p>
+  <p><b>Use it when</b> failure is unacceptable rather than merely expensive: safety interlocks,
+    absolute maximum ratings, anything where one bad unit is one too many.</p>
+
+  <h3>2. Root-sum-square (RSS)</h3>
+  <p>Treat each contribution as an independent random variable and combine in quadrature:</p>
+  <pre class="code">σ_out = √( Σ (∂f/∂xᵢ · σᵢ)² )</pre>
+  <p><b>Gives you:</b> a realistic spread for production. <b>Costs you:</b> it assumes independence
+    and linearity, and it's a statistical statement — some units <i>will</i> fall outside 3σ.</p>
+  <p><b>Use it when</b> you're sizing for yield rather than for absolute safety.</p>
+
+  <h3>3. Monte Carlo</h3>
+  <p>Sample the declared distributions tens of thousands of times and look at the resulting histogram.</p>
+  <p><b>Gives you:</b> the actual shape, including tails, without a linearity assumption.
+    <b>Costs you:</b> you have to state distributions honestly, and the answer is only as good as
+    that statement.</p>
+
+  <div class="callout"><b>The number that should worry you</b>
+    When corner analysis and RSS disagree wildly, that's information. A large gap means the result is
+    dominated by a few inputs and the design is fragile to exactly those. A small gap means the
+    contributions are well spread and the design is robust. Compute both.</div>
+
+  <h2>The four mistakes that make an analysis worthless</h2>
+
+  <h3>Treating correlated parts as independent</h3>
+  <p>This is the big one. Two resistors from the same reel do not wander independently — they were
+    manufactured together, they share a process, and in a laser-matched network they're deliberately
+    tracked to far tighter than their absolute tolerance.</p>
+  <p>Model them as independent and you get the worst of both worlds: RSS becomes optimistic (you
+    credit yourself with cancellation that isn't there in a ratio) while corner analysis becomes
+    pessimistic (you enumerate corners that physically cannot occur).</p>
+  <p>A divider made from a matched pair has an <b>exact</b> ratio regardless of absolute tolerance.
+    Model it as two independent ±1% parts and you'll compute a ±0.67% ratio error that doesn't exist —
+    and possibly reject a design that was fine.</p>
+
+  <h3>Assuming the worst case is at a corner</h3>
+  <p>Corner enumeration finds the true extreme only when the response is monotone in every variable.
+    It very often isn't. Take dissipation in a series element:</p>
+  <pre class="code">P = Vin · (Vin − Vout) / R,    Vin = 2 V … 20 V,  Vout = 5 V</pre>
+  <p>Evaluate the corners — Vin at 2 V and at 20 V — and you get −600 mW and 30 W. But the true
+    minimum is at Vin = 2.5 V, giving −625 mW. It sits <i>between</i> the corners, because the
+    function is a parabola.</p>
+  <p>That's a small error here. In a feedback loop or a resonant network it can be enormous. Any tool
+    that reports a corner sweep as "the worst case" without checking monotonicity is telling you
+    something it hasn't established.</p>
+
+  <h3>Forgetting that ratings derate</h3>
+  <p>A resistor's power rating is quoted at a reference ambient — typically 70 °C — and falls
+    linearly to zero at its maximum. A part inside a warm enclosure does not have its nameplate
+    rating. Absolute maximum ratings are destruction limits, not operating limits: they're where the
+    manufacturer stops guaranteeing the part exists, not where you should run it.</p>
+  <p>Standard practice applies a policy — 50% of rated power, 50% of rated voltage for ceramics,
+    junction temperature at 80% of maximum — and states which policy was used.</p>
+
+  <h3>Building on numbers nobody bounded</h3>
+  <p>The most common failure isn't a wrong calculation, it's a missing one. A thermal resistance typed
+    in from a datasheet's JEDEC figure, with no tolerance and no note that your board isn't a JEDEC
+    board. An ambient temperature of "25 °C" in a sealed enclosure. A load current that's a single
+    number when the real load is idle-to-active-to-inrush.</p>
+  <p>An analysis built on an unstated assumption isn't conservative or optimistic. It's undefined —
+    and it should be reported as undefined rather than as a pass.</p>
+
+  <h2>A practical method</h2>
+
+  <ol>
+    <li><b>Write the requirement first.</b> Not "check the divider" — "V<sub>out</sub> must stay in
+      3.3 V ±2.5% because that's the load's supply window." If you can't state the requirement, there's
+      nothing to verify.</li>
+    <li><b>List every input with where it came from.</b> Datasheet guarantee, requirement you impose,
+      or your own judgement. Tag them differently, because they carry different weight.</li>
+    <li><b>Give each one a real bound.</b> Tolerance for parts, a range for environment. Anything you
+      can't bound is an assumption — write it down as one.</li>
+    <li><b>Declare what tracks.</b> Matched pairs, same-reel parts, shared temperature coefficients.</li>
+    <li><b>Compute all three</b> — nominal, corner, RSS — and Monte Carlo if the sheet is non-linear.</li>
+    <li><b>Check the ratings you declared.</b> An unchecked rating is documentation, not a constraint.</li>
+    <li><b>Attribute the spread.</b> Which input dominates? That's the only one worth tightening.</li>
+    <li><b>Record it so it can be regenerated.</b> A result nobody can reproduce isn't evidence.</li>
+  </ol>
+
+  <h2>Worked example</h2>
+
+  <p>A regulator feedback divider. Reference tolerance from the datasheet, E96 resistors, and a
+    requirement from the load:</p>
+
+  <pre class="code"><span class="s">Vref</span>  = <span class="n">0.8</span> <span class="u">V</span> <span class="t">±1%</span>    <span class="g">{src: datasheet, ref: "Vfb over temp"}</span>
+<span class="s">Vgoal</span> = <span class="n">3.3</span> <span class="u">V</span>        <span class="g">{src: spec, ref: "load supply rail"}</span>
+<span class="s">R1</span>    = <span class="n">10</span> <span class="u">kohm</span> <span class="t">±1%</span> <span class="g">{src: datasheet, pmax: 100 mW}</span>
+<span class="s">R2</span>    = <span class="n">e96</span>(R1 * Vref / (Vgoal - Vref)) <span class="t">±1%</span> <span class="g">{src: datasheet}</span>
+
+<span class="s">Vout</span>  = Vref * (<span class="n">1</span> + R1 / R2)
+<span class="s">P_R1</span>  = power_v(Vout - Vref, R1)
+
+<span class="k">assert</span> Vout <span class="k">in</span> <span class="n">3.3</span> <span class="u">V</span> <span class="t">±2.5%</span> : <span class="s">"load supply window"</span>
+<span class="k">derate</span> P_R1 &lt; <span class="n">50%</span> <span class="k">of</span> R1.pmax <span class="k">as</span> r1_power</pre>
+
+  <table>
+    <tr><th>Method</th><th class="num">V<sub>out</sub></th><th>Verdict against 3.217 … 3.382 V</th></tr>
+    <tr><td>Nominal</td><td class="num">3.269 V</td><td>Pass</td></tr>
+    <tr><td>Corner (8 corners)</td><td class="num">3.188 … 3.352 V</td><td><b>Fail</b> — low side escapes</td></tr>
+    <tr><td>RSS ±3σ</td><td class="num">3.212 … 3.326 V</td><td>Marginal</td></tr>
+    <tr><td>Monte Carlo</td><td class="num">97.24% yield</td><td>2.8% of units out of spec</td></tr>
+  </table>
+
+  <p>Nominal passes. Corner fails. Monte Carlo says roughly 1 unit in 36 is out of window — which at
+    any volume is a return rate, not a rounding error. Attribution puts 46.7% of the spread on
+    V<sub>ref</sub>, so the E96 resistors aren't the problem and tightening them would be wasted money.</p>
+
+  <p>That entire analysis is eight lines and it runs in under a second. The barrier to WCCA was never
+    the concept — it was that a spreadsheet can't express tolerance, can't enumerate corners, can't
+    check units, and can't tell you when it doesn't know.</p>
+
+  <h2>When you still need the specialist</h2>
+
+  <p>Be honest about the boundary. If you're producing a DO-254 or ISO 26262 compliance package, the
+    tooling itself may need qualification, the analysis needs independent review, and there are
+    documentation requirements no tool discharges on its own. A tool makes that work faster and
+    reproducible; it doesn't make it unnecessary.</p>
+
+  <p>What it does replace is the far more common situation: the analysis nobody did at all, because it
+    would have taken three days in Excel and nobody had three days.</p>
+
+  <div class="callout" style="margin-top:38px"><b>Try it on a design you already shipped</b>
+    That's the most instructive first use — take a board that works and see what the corner says.
+    NOMINAL is free for personal and non-commercial use and runs entirely offline.
+    <a href="../pricing.html#download">Download it here</a>.</div>
+</article>
+</div>
+<div id="footer-slot"></div>
+</body>
+</html>

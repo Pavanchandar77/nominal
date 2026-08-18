@@ -1,0 +1,30 @@
+@title  915 MHz telemetry link budget
+@rev    2
+@mc     15000
+
+> A LoRa-class link: transmit power through antennas and path loss into a
+> receiver noise floor. The claim is fade margin, and the enemy is optimism
+> about antennas. dB quantities are dimensionless, so a bare +- 1 on them is
+> an absolute 1 dB rather than one percent.
+
+P_tx     = 20 +- 1    {src: datasheet, ref: "SX1262 Pout accuracy, dBm"}
+G_tx     = 2 +- 1.5   {src: assumption, ref: "chip antenna dBi; tolerance covers detuning by enclosure"}
+G_rx     = 2 +- 1.5   {src: assumption, ref: "gateway antenna dBi, unknown mounting"}
+L_misc   = 3 +- 2     {src: assumption, ref: "cables, connectors, polarisation mismatch, dB"}
+d        = 2 km +- 5% {src: spec, ref: "required range"}
+f        = 915 MHz    {src: spec, ref: "ISM band centre"}
+BW       = 125 kHz    {src: spec, ref: "LoRa channel bandwidth"}
+NF_rx    = 6 +- 1     {src: datasheet, ref: "receiver noise figure, dB"}
+SNR_req  = -7.5       {src: datasheet, ref: "LoRa SF7 demodulation threshold, dB"}
+T_amb    = 290 K      {src: spec, ref: "standard reference noise temperature"}
+
+L_path   = fspl_db(d, f)
+P_rx     = P_tx + G_tx + G_rx - L_path - L_misc
+N_floor  = noise_floor_dbm(BW, T_amb) + NF_rx
+SNR      = P_rx - N_floor
+margin   = SNR - SNR_req
+
+assert margin > 10 : "10 dB fade margin minimum for a moving node"
+assert P_rx > -120 : "receiver sensitivity floor"
+
+sweep d from 200 m to 8 km steps 60 of margin, P_rx

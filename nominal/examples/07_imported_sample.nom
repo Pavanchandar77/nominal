@@ -1,0 +1,25 @@
+@title Buck Regulator (Imported BOM)
+@rev   1
+@mc    20000
+@seed  1
+
+> Design components imported from Bill of Materials.
+
+# --- C Components ---
+C_bulk   = 10 uF +- 10% {src: datasheet, vmax: 25 V, case: "0805"}
+
+# --- L Components ---
+L_sw     = 4.7 uH +- 20% {src: datasheet, imax: 2 A, case: "0805"}
+
+# --- R Components ---
+R1       = 10 kohm +- 1% {src: datasheet, pmax: 100 mW, case: "0603"}
+R2       = 20 kohm +- 1% {src: datasheet, pmax: 100 mW, case: "0603"}
+
+# --- Derived Quantities ---
+Vref     = 0.8 V +- 1% {src: datasheet}
+Vout     = Vref * (1 + R2 / R1)
+P_R1     = power_v(Vref, R1)
+
+# --- Assertions & Design Requirements ---
+assert Vout in 2.4 V +- 3% : "feedback regulation window"
+derate P_R1 < 50% of R1.pmax as r1_power

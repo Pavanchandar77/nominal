@@ -1,0 +1,24 @@
+@title  MLCC DC-bias derating on a decoupling rail
+@rev    3
+@mc     15000
+
+> The silent killer: a "100 uF" X5R at 5 V of bias is not 100 uF. This sheet
+> verifies a rail's droop during a load transient using the capacitance that
+> actually survives bias and tolerance. Nominal passes. Worst case does not,
+> which is exactly the point.
+
+Vrail     = 5 V +- 2%     {src: datasheet, ref: "buck output accuracy"}
+C_nom     = 100 uF +- 20% {src: datasheet, part: "GRM32ER61C107M, X5R 1210, M-tol"}
+V_rated   = 16 V          {src: datasheet, ref: "part rating"}
+Istep     = 1.2 A +- 10%  {src: spec, ref: "FPGA rail worst-case load step"}
+t_resp    = 8 us +- 25%   {src: assumption, ref: "loop bandwidth from bode plot, rev B bench data"}
+droop_max = 150 mV        {src: spec, ref: "FPGA brown-out margin"}
+
+C_eff     = mlcc_cap(C_nom, Vrail, V_rated, "X5R", "1210")
+droop     = cap_droop(Istep, t_resp, C_eff)
+bias_loss = 1 - C_eff / C_nom
+
+assert droop < droop_max : "rail must stay above the brown-out threshold"
+assert C_eff > 50 uF : "minimum effective bulk from the FPGA power spec"
+
+sweep Istep from 0.4 A to 1.6 A steps 30 of droop

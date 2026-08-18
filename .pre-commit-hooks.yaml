@@ -1,0 +1,8 @@
+- id: nominal-verify
+  name: NOMINAL Verification
+  description: Verifies that all .nom physical engineering sheets PASS without violations or unbounded claims
+  entry: python run.py verify
+  language: python
+  types: [file]
+  files: \.nom$
+  pass_filenames: true

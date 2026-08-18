@@ -1,0 +1,38 @@
+{
+  "name": "nominal-vscode",
+  "displayName": "NOMINAL — Physical Engineering Verification",
+  "description": "Language support, syntax highlighting, and snippets for the NOMINAL verification OS (.nom)",
+  "version": "1.2.0",
+  "publisher": "nominal-lang",
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "nominal",
+        "aliases": ["NOMINAL", "nominal", "nom"],
+        "extensions": [".nom"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "nominal",
+        "scopeName": "source.nominal",
+        "path": "./syntaxes/nominal.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "nominal",
+        "path": "./snippets/nominal.json"
+      }
+    ]
+  }
+}

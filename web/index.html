@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>NOMINAL — Engineering Verification</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/web/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M9 22V10h2.6l6 8.4V10H20v12h-2.6l-6-8.4V22z' fill='%23fff'/></svg>">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">
+    <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="var(--accent)"/>
+      <path d="M9 22V10h2.6l6 8.4V10H20v12h-2.6l-6-8.4V22z" fill="#fff"/>
+    </svg>
+    <div class="brand-text">
+      <div class="brand-name">NOMINAL</div>
+      <div class="brand-tag">Engineering Verification</div>
+    </div>
+  </div>
+
+  <div class="divider-v"></div>
+
+  <div class="project">
+    <div class="project-name" id="proj-name">Untitled design</div>
+    <div class="project-meta">
+      <span id="proj-rev">Rev —</span>
+      <span class="dot">·</span>
+      <span id="proj-file">unsaved</span>
+    </div>
+  </div>
+
+  <div id="verdict-block" class="verdict-block">
+    <span id="verdict-pill" class="verdict-pill">—</span>
+    <div class="verdict-counts">
+      <span class="vc pass"><b id="vc-pass">0</b> pass</span>
+      <span class="vc fail"><b id="vc-fail">0</b> fail</span>
+      <span class="vc unknown"><b id="vc-unknown">0</b> unknown</span>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="toolbar">
+    <div class="tgroup">
+      <button class="btn" id="btn-new" title="New sheet">
+        <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>New</button>
+      <select id="sheet-select" class="select" title="Saved sheets"><option value="">Open sheet…</option></select>
+      <select id="example-select" class="select" title="Example sheets"><option value="">Examples…</option></select>
+      <button class="btn" id="btn-save" title="Save sheet">
+        <svg viewBox="0 0 16 16"><path d="M3 3h8l2 2v8H3z"/><path d="M5.5 3v3.5h5V3"/></svg>Save</button>
+    </div>
+    <div class="tgroup">
+      <button class="btn btn-primary" id="btn-run" title="Record a verification run (Ctrl+Enter)">
+        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.5" fill="currentColor" stroke="none"/></svg>Record run</button>
+    </div>
+    <button class="icon-btn" id="btn-theme" title="Switch theme">
+      <svg viewBox="0 0 16 16" id="theme-icon"><path d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5A4 4 0 0 1 8 2.5z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="workspace" id="workspace">
+  <section class="pane pane-editor" id="pane-editor">
+    <div class="pane-header">
+      <span class="pane-title">Design intent</span>
+      <span class="spacer"></span>
+      <span class="livechip" id="livechip"><i></i>Live verification</span>
+    </div>
+    <div class="editor-shell">
+      <div class="gutter" id="gutter"></div>
+      <div class="editor-stack">
+        <pre class="hl" id="highlight" aria-hidden="true"></pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off"
+                  autocapitalize="off" wrap="off"></textarea>
+      </div>
+    </div>
+    <div id="editor-error" class="diagnostic hidden"></div>
+    <div class="syntax-bar">
+      <details>
+        <summary>Sheet syntax</summary>
+        <div class="syntax-grid">
+          <code>Vin = 12 V ±5% {src: datasheet}</code><span>a toleranced input with its provenance</span>
+          <code>T = -20 degC .. 85 degC</code><span>an operating envelope, not an uncertainty</span>
+          <code>R1 = 10 kohm ±1% {lot: reelA}</code><span>parts that move together — a matched pair or one reel</span>
+          <code>R2 = e96(R1 * 2) ±1%</code><span>ideal value snapped to a real E96 part</span>
+          <code>assert Vout in 3.3 V ±2%</code><span>a claim the design must satisfy</span>
+          <code>derate P &lt; 50% of R1.pmax as tag</code><span>applied stress against a derated limit</span>
+          <code>sweep Vin from 9 V to 16 V steps 40 of Vout</code><span>parametric study with an uncertainty band</span>
+        </div>
+        <p class="syntax-note"><b>src:</b> datasheet · spec · assumption · measured.
+          An untagged bare number with no tolerance is an unstated assumption, and a
+          claim resting on one resolves <b>Unknown</b> — never Pass.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="splitter" id="splitter" role="separator" aria-orientation="vertical"></div>
+
+  <section class="pane pane-results">
+    <nav class="tabs" id="tabs">
+      <button data-tab="verify" class="active">Verification</button>
+      <button data-tab="redteam">Red team<span id="rt-badge" class="tab-badge hidden">0</span></button>
+      <button data-tab="trace">Trace</button>
+      <button data-tab="dist">Distributions</button>
+      <button data-tab="sweeps">Sweeps</button>
+      <button data-tab="builds">Builds &amp; measurements</button>
+      <button data-tab="record">Record</button>
+      <button data-tab="ref">Function reference</button>
+    </nav>
+    <div class="tabbody">
+      <div id="tab-verify" class="tab active"></div>
+      <div id="tab-redteam" class="tab"></div>
+      <div id="tab-trace" class="tab"></div>
+      <div id="tab-dist" class="tab"></div>
+      <div id="tab-sweeps" class="tab"></div>
+      <div id="tab-builds" class="tab"></div>
+      <div id="tab-record" class="tab"></div>
+      <div id="tab-ref" class="tab"></div>
+    </div>
+  </section>
+</div>
+
+<footer class="statusbar">
+  <span class="st-item" id="st-engine">Engine —</span>
+  <span class="st-item" id="st-method">—</span>
+  <span class="st-item" id="st-mc">—</span>
+  <span class="st-item" id="st-run">No recorded run</span>
+  <span class="spacer"></span>
+  <span class="st-item mono" id="st-hash" title="Analysis hash — the same sheet, seed and engine regenerate this exactly">—</span>
+  <a class="st-link" id="dl-txt" href="#" download>Export .txt</a>
+  <a class="st-link" id="dl-json" href="#" download>Export .json</a>
+  <span class="st-local" title="The server binds 127.0.0.1 and the codebase contains no outbound call">
+    <svg viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2"/><rect x="3" y="7" width="10" height="6.5" rx="1.5"/></svg>
+    Local only</span>
+</footer>
+
+<script src="/web/js/charts.js"></script>
+<script src="/web/js/highlight.js"></script>
+<script src="/web/js/app.js"></script>
+</body>
+</html>

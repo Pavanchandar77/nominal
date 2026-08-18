@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOMINAL — Worst-case circuit analysis that runs on your machine</title>
+<meta name="description" content="NOMINAL proves your hardware design before you build it. Dimensional analysis, worst-case corner enumeration, RSS and Monte Carlo verification for analog, power, digital and RF — 100% local, no cloud, no account.">
+<link rel="canonical" href="https://nominal.dev/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NOMINAL — Prove your hardware before you build it">
+<meta property="og:description" content="Worst-case, RSS and Monte Carlo verification for circuit design. Catches the failures that pass DRC and die in production. Runs entirely offline.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/partials.js"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NOMINAL",
+"applicationCategory":"EngineeringApplication","operatingSystem":"Windows, macOS, Linux",
+"description":"Worst-case circuit analysis, tolerance propagation and design verification for electronics engineers. Runs entirely offline.",
+"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free for personal and non-commercial use"}}
+</script>
+</head>
+<body data-base="" data-year="2026">
+<div id="nav-slot"></div>
+
+<div class="hero">
+  <div class="wrap hero-in">
+    <span class="eyebrow">Runs offline · No account · Your design never leaves your machine</span>
+    <h1>Prove your hardware<br>before you build it</h1>
+    <p class="lede">Your circuit works at nominal. NOMINAL tells you whether it still works
+      at the corner — across every tolerance, every temperature, every real part you can
+      actually buy.</p>
+    <p class="sub">Dimensional analysis, exhaustive corner enumeration, RSS and Monte Carlo,
+      in a plain-text sheet you can diff and review.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary btn-lg" href="pricing.html#download">
+        <svg viewBox="0 0 16 16"><path d="M8 2v9M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></svg>
+        Download free</a>
+      <a class="btn btn-lg" href="#how">See how it works</a>
+    </div>
+    <p class="cta-note">Free forever for personal and non-commercial use · One command to run · Python 3, no dependencies</p>
+
+    <div class="shot"><img src="assets/shot-verify.png"
+      alt="NOMINAL verification view showing a failing claim with worst-case bounds, contributor attribution and corrective actions"></div>
+    <p class="shot-cap">A claim that passes at nominal and fails at its own corner — the failure mode that survives every review and dies in production.</p>
+  </div>
+</div>
+
+<section class="tint">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Hardware has no undo button</h2>
+      <p>Software engineers get type checkers, unit tests and CI. Hardware engineers get a
+        spreadsheet — and a compile step that costs five figures and six weeks.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">~90%</div><div class="l">of PCB prototypes fail to meet goals on the first spin</div></div>
+      <div class="stat"><div class="n">2.9</div><div class="l">respins on a typical project, at roughly $44k each</div></div>
+      <div class="stat"><div class="n">4–8</div><div class="l">weeks of schedule lost per respin</div></div>
+      <div class="stat"><div class="n">~94%</div><div class="l">of audited operational spreadsheets contain at least one error</div></div>
+    </div>
+    <div class="read" style="text-align:center">
+      <p style="color:var(--text-2);font-size:16.5px">The dominant cause of respins isn't manufacturing —
+        it's spec-level error: rating violations, voltage-domain conflicts, tolerance stacks that die
+        at the corners. <b>All of it passes DRC</b>, because DRC checks whether you can <i>build</i> it,
+        not whether it will <i>work</i>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Write the intent. Get the proof.</h2>
+      <p>A sheet is plain text: values with units and tolerances, the maths, and the claims
+        your design has to satisfy.</p>
+    </div>
+    <div class="grid two" style="align-items:start">
+      <div>
+<pre class="code"><span class="c"># Regulator feedback divider</span>
+<span class="s">Vref</span>  = <span class="n">0.8</span> <span class="u">V</span> <span class="t">±1%</span>   <span class="g">{src: datasheet}</span>
+<span class="s">Vgoal</span> = <span class="n">3.3</span> <span class="u">V</span>        <span class="g">{src: spec}</span>
+<span class="s">R1</span>    = <span class="n">10</span> <span class="u">kohm</span> <span class="t">±1%</span> <span class="g">{src: datasheet, pmax: 100 mW}</span>
+<span class="s">R2</span>    = <span class="n">e96</span>(R1 * Vref / (Vgoal - Vref)) <span class="t">±1%</span>
+
+<span class="s">Vout</span>  = Vref * (<span class="n">1</span> + R1 / R2)
+<span class="s">P_R1</span>  = power_v(Vout - Vref, R1)
+
+<span class="k">assert</span> Vout <span class="k">in</span> <span class="n">3.3</span> <span class="u">V</span> <span class="t">±2.5%</span>
+<span class="k">derate</span> P_R1 &lt; <span class="n">50%</span> <span class="k">of</span> R1.pmax <span class="k">as</span> r1_power</pre>
+        <div class="verdict-line"><span class="tag fail">Fail</span>
+          <span style="color:var(--text-2)">3.188 V … 3.352 V against 3.217 V … 3.382 V required</span></div>
+        <p style="color:var(--text-3);font-size:14px;margin-top:12px">Passes at nominal.
+          Fails at the corner. Every unit you build sits somewhere in that span.</p>
+      </div>
+      <div>
+        <h3>Every claim is resolved four ways</h3>
+        <p style="color:var(--text-2);margin-bottom:18px">On every keystroke — at nominal, by
+          exhaustive corner enumeration, by first-order RSS, and by tens of thousands of Monte
+          Carlo samples of the distributions you declared.</p>
+        <ul class="ticks">
+          <li><b>Dimensional analysis as a type system.</b> <code>1 V + 1 W</code> won't compile. Passing a capacitance where an inductance belongs names the argument and refuses to run.</li>
+          <li><b>Real parts, not ideal ones.</b> Solve for a value, snap it to E96, and the analysis re-runs with the resistor you can actually order.</li>
+          <li><b>Ratings are constraints, not comments.</b> A declared <code>pmax</code> that nothing ever checks is flagged — an unchecked rating is how boards burn.</li>
+          <li><b>Answers you can hand to a reviewer.</b> Every run produces a signed, reproducible verification record.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="unknown">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>It will tell you when it doesn't know</h2>
+      <p>Most tools answer pass or fail. A tool that can't say <i>"I can't establish that"</i>
+        will eventually say <b>pass</b> about something it never checked.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg></div>
+        <h3>Pass</h3>
+        <p>Established at nominal and across the entire declared space. Not "looked fine when I tried it."</p>
+      </div>
+      <div class="card">
+        <div class="ico" style="background:var(--fail-bg);color:var(--fail)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+        <h3>Fail</h3>
+        <p>A reachable operating point violates it — proof by counterexample, with the exact corner that breaks it.</p>
+      </div>
+      <div class="card">
+        <div class="ico" style="background:var(--unknown-bg);color:var(--unknown)"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.8c-.9.4-1.2 1-1.2 2M12 17.5v.5"/></svg></div>
+        <h3>Unknown</h3>
+        <p>The engine cannot establish either — and says so, rather than quietly rounding up to pass.</p>
+      </div>
+    </div>
+    <div class="read" style="margin-top:38px">
+      <p style="color:var(--text-2)"><b>A claim resolves Unknown when a Pass would have been a lie:</b>
+        it rests on a value nobody bounded; a model was used outside its published validity domain;
+        the corner search had to be sampled rather than enumerated; the response is non-monotone so
+        the true extreme may sit between corners; or the arithmetic faulted somewhere you declared
+        reachable.</p>
+      <div class="callout"><b>The asymmetry that makes this sound</b>
+        Sampling can <i>prove failure</i> — a violating point is a counterexample — but it can never
+        prove success. So a sampled search that finds a violation still returns <b>Fail</b>, while one
+        that finds nothing returns <b>Unknown</b>. Never Pass.</div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="feature">
+      <div class="fx-copy">
+        <h3>Matched parts don't wander independently</h3>
+        <p>The most consequential error in tolerance analysis is treating correlated components as
+          independent. Two resistors from one reel, a matched divider pair, a resistor network —
+          these move together, and pretending otherwise makes your Monte Carlo optimistic and your
+          worst case impossible.</p>
+        <p>Declare it, and corners enumerate over <i>groups</i>, Monte Carlo draws one deviation per
+          group, and RSS sums within a group before combining. The difference isn't cosmetic:</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14.5px;margin-top:14px">
+          <tr style="border-bottom:1px solid var(--border)">
+            <th style="text-align:left;padding:8px 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)">Model</th>
+            <th style="text-align:right;padding:8px 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)">Worst case</th>
+            <th style="text-align:right;padding:8px 0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)">Verdict</th></tr>
+          <tr style="border-bottom:1px solid var(--border)"><td style="padding:9px 0">Independent ±1%</td>
+            <td class="mono" style="text-align:right">7.946 … 8.053 V</td>
+            <td style="text-align:right"><span class="tag fail">Fail</span></td></tr>
+          <tr><td style="padding:9px 0">Matched pair</td>
+            <td class="mono" style="text-align:right">8.000 … 8.000 V</td>
+            <td style="text-align:right"><span class="tag pass">Pass</span></td></tr>
+        </table>
+        <p style="font-size:14px;color:var(--text-3);margin-top:12px">Same parts. Same tolerance.
+          Opposite answer.</p>
+      </div>
+      <div class="fx-media"><img src="assets/shot-trace.png"
+        alt="Dependency and provenance trace showing where a result came from and how much of its uncertainty each branch contributes"></div>
+    </div>
+
+    <div class="feature flip">
+      <div class="fx-copy">
+        <h3>It hunts for what you didn't check</h3>
+        <p>Verification answers the question you asked. Twenty built-in checks ask the ones you
+          didn't: unbounded values, missing temperature or load conditions, ratings declared but
+          never checked, absolute maxima compared without derating, distribution tails escaping the
+          spec, identical parts modelled as independent, contradictory requirements, catastrophic
+          cancellation, models pushed outside their validity domain.</p>
+        <p>Each finding names the symbol, explains the mechanism, and gives the edit that resolves it.</p>
+      </div>
+      <div class="fx-media"><img src="assets/shot-redteam.png"
+        alt="Red team findings listing critical and major issues with explanations and resolutions"></div>
+    </div>
+
+    <div class="feature">
+      <div class="fx-copy">
+        <h3>Then it checks itself against reality</h3>
+        <p>A build freezes the predictions a run made, along with the model and dataset hashes that
+          produced them. When the boards come back, you log what you measured and it pairs against
+          the <b>frozen</b> prediction — never against whatever the sheet says today.</p>
+        <p>Over time it learns where your models are actually wrong. But it applies a correction only
+          when the evidence earns one: below the sample threshold, or when the 95% confidence interval
+          on the mean residual contains zero, it refuses and tells you why.</p>
+        <ul class="ticks">
+          <li>Residual, and whether reality landed inside your predicted worst case</li>
+          <li>Interval coverage — the number that tells you if your bounds are honest</li>
+          <li>Corrections gated on statistical significance, not on vibes</li>
+        </ul>
+      </div>
+      <div class="fx-media"><img src="assets/shot-reality.png"
+        alt="Builds and measurements view showing frozen predictions paired with bench measurements and a gated empirical correction"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tint">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>A record you can take into a design review</h2>
+      <p>Every run carries a model hash, a component-dataset hash and an analysis hash. Same sheet,
+        same seed, same version — bit-identical result.</p>
+    </div>
+    <div class="read">
+      <p style="color:var(--text-2);text-align:center;font-size:16.5px">A reviewer's first question is
+        <i>"why did we believe this was safe?"</i> — and almost nothing in engineering can answer it.
+        NOMINAL exports a Design Verification Record with the requirements, the unresolved claims,
+        the failures with their dominant contributors, the derating table, the assumptions and their
+        sources, and the provenance to regenerate all of it.</p>
+      <div style="text-align:center;margin-top:30px">
+        <a class="btn btn-primary btn-lg" href="pricing.html#download">Download free</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap read">
+    <div class="sec-head"><h2>Common questions</h2></div>
+    <details class="faq"><summary>Does my design data leave my machine?</summary>
+      <div class="a">No. There is no server, no account and no telemetry. The codebase contains no
+        outbound network call — the local interface binds 127.0.0.1 and nothing else. Your unreleased
+        schematics stay on your disk, which is the only arrangement most hardware teams will accept.</div></details>
+    <details class="faq"><summary>Is this a SPICE replacement?</summary>
+      <div class="a">No, and it isn't trying to be. SPICE simulates a circuit's behaviour. NOMINAL
+        verifies your <i>design maths</i> — the tolerance stack-ups, budgets, margins and derating that
+        live in a spreadsheet today. They're complementary: SPICE tells you the waveform, NOMINAL
+        tells you whether the waveform survives the corner across every part you'll ever build.</div></details>
+    <details class="faq"><summary>What do I have to install?</summary>
+      <div class="a">Python 3 and nothing else. No pip install, no npm, no node_modules, no build step.
+        Unzip it and run one command. It works the same on Windows, macOS and Linux, and it will still
+        work in ten years.</div></details>
+    <details class="faq"><summary>Can I use it in CI?</summary>
+      <div class="a">Yes — that's a first-class use. <code>nominal verify sheet.gb</code> exits zero
+        only on Pass. Both Fail <i>and</i> Unknown return non-zero, because an unestablished claim is
+        not a passing one. Sheets are plain text, so you diff them, review them in a pull request, and
+        blame your margins.</div></details>
+    <details class="faq"><summary>What if I disagree with an answer?</summary>
+      <div class="a">Then look at the trace. Every result shows its full dependency tree, the source
+        tag on each leaf, and how much of the uncertainty each branch contributes. Nothing is hidden
+        behind a black box, and the honest limits — where the corner search sampled rather than
+        enumerated, where refinement found an interior extreme — are printed, not buried.</div></details>
+    <details class="faq"><summary>Is it free?</summary>
+      <div class="a">Free forever for personal, academic and non-commercial use, with no feature
+        limits and no time limit. Commercial use needs a one-time licence — see
+        <a href="pricing.html">pricing</a>.</div></details>
+  </div>
+</section>
+
+<div id="footer-slot"></div>
+</body>
+</html>

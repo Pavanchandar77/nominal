@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering blog — NOMINAL</title>
+<meta name="description" content="Practical writing on tolerance analysis, derating, worst-case circuit analysis and the failures that pass DRC and die in production.">
+<link rel="canonical" href="https://nominal.dev/blog/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5cd5'/><path d='M13 13.5h6v5h-6z' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/partials.js"></script>
+</head>
+<body data-base="../" data-year="2026">
+<div id="nav-slot"></div>
+<div class="hero" style="padding:60px 0 30px">
+  <div class="wrap hero-in">
+    <h1 style="font-size:clamp(30px,4.4vw,44px)">Engineering blog</h1>
+    <p class="lede">The failure modes that pass every review and die in production — and the
+      arithmetic that catches them.</p>
+  </div>
+</div>
+<section style="padding-top:16px">
+  <div class="wrap read">
+    <div class="posts">
+      <a class="post" href="mlcc-dc-bias-derating.html">
+        <div class="pt">Your 100 µF capacitor is 34 µF: MLCC DC bias derating</div>
+        <div class="pd">A Class-2 ceramic at two-thirds of its rated voltage can lose most of its
+          capacitance. It's on the datasheet, it's rarely in the calculation, and it's why rails
+          brown out under load steps that the maths said were fine.</div>
+        <div class="pm">12 min read · Analog &amp; power</div>
+      </a>
+      <a class="post" href="worst-case-circuit-analysis.html">
+        <div class="pt">Worst-case circuit analysis without a consultant</div>
+        <div class="pd">WCCA takes a year to learn and a specialist tool stack, so outside aerospace
+          almost nobody does it. Here's what it actually involves, why RSS and corner analysis
+          disagree, and how to get most of the value in an afternoon.</div>
+        <div class="pm">15 min read · Method</div>
+      </a>
+      <a class="post" href="i2c-pullup-resistor-sizing.html">
+        <div class="pt">Sizing I²C pull-ups: the window nobody calculates</div>
+        <div class="pd">4k7 is a folk value, not an answer. The legal range is bounded below by the
+          weakest device's sink current and above by the rise time into your bus capacitance — and
+          that window closes faster than most people expect.</div>
+        <div class="pm">9 min read · Digital</div>
+      </a>
+    </div>
+    <p style="color:var(--text-3);font-size:14.5px;margin-top:26px;text-align:center">
+      More on tolerance stack-up, thermal derating and signal-chain error budgets as they're written.</p>
+  </div>
+</section>
+<div id="footer-slot"></div>
+</body>
+</html>

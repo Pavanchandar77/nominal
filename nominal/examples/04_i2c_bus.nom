@@ -1,0 +1,27 @@
+@title  I2C bus pull-up window
+@rev    2
+@mc     15000
+
+> A 400 kHz I2C bus: the pull-up must be small enough to meet the rise-time
+> spec into the bus capacitance, yet large enough that the weakest device can
+> still pull the line to a valid low. That window closes fast as capacitance
+> grows, which is why it deserves a proof rather than a folk value of 4k7.
+
+Vdd     = 3.3 V +- 5%   {src: datasheet, ref: "rail accuracy"}
+C_bus   = 120 pF +- 30% {src: assumption, ref: "pin + trace + connector estimate; measure on rev B"}
+t_r_max = 300 ns        {src: spec, ref: "I2C-bus specification, fast mode"}
+V_ol    = 0.4 V         {src: datasheet, ref: "weakest target device VOL max at 3 mA"}
+I_ol    = 3 mA          {src: datasheet, ref: "same device, sink capability"}
+Rp      = 2.2 kohm +- 1% {src: datasheet, part: "RC0603FR-072K2L"}
+
+Rp_min  = i2c_rp_min(Vdd, V_ol, I_ol)
+Rp_max  = i2c_rp_max(t_r_max, C_bus)
+t_rise  = 0.8473 * Rp * C_bus
+I_sink  = pullup_current(Vdd, V_ol, Rp)
+
+assert Rp > Rp_min : "the weakest device must still reach a legal VOL"
+assert Rp < Rp_max : "rise time must meet fast-mode spec at max bus capacitance"
+assert t_rise < t_r_max
+assert I_sink < I_ol
+
+sweep C_bus from 40 pF to 250 pF steps 40 of t_rise, Rp_max

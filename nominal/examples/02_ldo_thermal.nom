@@ -1,0 +1,28 @@
+@title  LDO dissipation and junction temperature
+@rev    3
+@mc     20000
+
+> A 5V->3.3V LDO in SOT-223 feeding a variable load. The question that kills
+> boards in summer: does the junction survive the hot corner of the enclosure?
+>
+> The environment is a range, not a number. Rth_ja is tagged as an assumption
+> with its justification recorded, because the JEDEC figure on a datasheet is
+> measured on a standard board that is not your board.
+
+Vin    = 5 V +- 3%      {src: datasheet, ref: "upstream buck accuracy"}
+Vout   = 3.3 V +- 1.5%  {src: datasheet, ref: "TPS7A47 Vout accuracy over temp"}
+Iload  = 120 mA .. 220 mA {src: spec, ref: "system power budget, idle to active"}
+Iq     = 55 uA +- 40%   {src: datasheet}
+Tamb   = 10 degC .. 55 degC {src: spec, ref: "enclosure spec, still air"}
+Rth_ja = 150 K/W +- 10% {src: assumption, ref: "SOT-223 on 1 in2 pour; JEDEC 2s2p figure is optimistic for our stackup"}
+Tj_max = 125 degC       {src: datasheet, ref: "absolute maximum"}
+
+P_ldo  = ldo_power(Vin, Vout, Iload, Iq)
+Tj     = junction_temp(P_ldo, Rth_ja, Tamb) -> degC
+Eff    = ldo_efficiency(Vin, Vout)
+
+assert Tj < Tj_max : "absolute maximum junction temperature"
+derate Tj < 85% of Tj_max as junction_margin "85% junction derating policy"
+assert Eff > 60% : "otherwise a buck is warranted"
+
+sweep Iload from 120 mA to 220 mA steps 40 of Tj, P_ldo

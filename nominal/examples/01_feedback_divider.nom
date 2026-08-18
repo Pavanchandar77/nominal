@@ -1,0 +1,29 @@
+@title  Regulator feedback divider, done honestly
+@rev    4
+@mc     20000
+@seed   42
+
+> A buck regulator's output is set by its reference and the feedback divider:
+> Vout = Vref * (1 + R1/R2). The claim is that the output stays inside the
+> load's supply window across reference tolerance and real E96 resistors.
+>
+> Note what every value declares about itself. Vref's tolerance comes from a
+> datasheet; Vgoal is a requirement we impose; the resistors are ordinary
+> discrete parts. The engine will not let a claim rest on a number whose
+> uncertainty nobody stated.
+
+Vref   = 0.8 V +- 1%   {src: datasheet, ref: "TPS62840 datasheet, Vfb over temp"}
+Vgoal  = 3.3 V         {src: spec, ref: "load supply rail"}
+
+R1     = 10 kohm +- 1% {src: datasheet, part: "RC0603FR-0710KL", pmax: 100 mW}
+R2     = e96(R1 * Vref / (Vgoal - Vref)) +- 1% {src: datasheet, part: "RC0603 E96 1%"}
+
+Vout   = Vref * (1 + R1 / R2)
+I_div  = Vout / (R1 + R2)
+P_R1   = power_v(Vout - Vref, R1)
+
+assert Vout in 3.3 V +- 2.5% : "supply window of the downstream load"
+assert I_div > 50 uA : "divider current must dominate FB pin leakage (~100 nA)"
+derate P_R1 < 50% of R1.pmax as r1_power
+
+sweep Vref from 0.79 V to 0.81 V steps 30 of Vout

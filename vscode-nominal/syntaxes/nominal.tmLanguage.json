@@ -1,0 +1,66 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "NOMINAL",
+  "scopeName": "source.nominal",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign.nominal",
+      "match": "#.*$"
+    },
+    {
+      "name": "markup.quote.prose.nominal",
+      "match": "^\\s*>.*$"
+    },
+    {
+      "name": "keyword.control.directive.nominal",
+      "match": "@(title|rev|mc|seed)\\b"
+    },
+    {
+      "name": "keyword.control.statement.nominal",
+      "match": "\\b(assert|derate|sweep|from|to|steps|of|in|as)\\b"
+    },
+    {
+      "name": "string.quoted.double.nominal",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.nominal",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "storage.type.distribution.nominal",
+      "match": "~(normal|uniform|triangular|gauss)\\b"
+    },
+    {
+      "name": "variable.parameter.tag.nominal",
+      "match": "\\b(src|ref|cond|lot|part|dielectric|case|class|pmax|vmax|imax|tjmax|tmax|absmax|prated|vrated|irated|isat|vgsmax|vdsmax)\\s*:"
+    },
+    {
+      "name": "constant.language.source-tag.nominal",
+      "match": "\\b(datasheet|spec|measured|assumption|given)\\b"
+    },
+    {
+      "name": "support.function.engineering.nominal",
+      "match": "\\b(divider|parallel|power_v|power_i|thermal_noise_v|thermal_noise_density|shot_noise_i|junction_temp|rth_required|ldo_power|ldo_efficiency|buck_duty|boost_duty|buck_ripple_i|buck_ripple_v|inductor_energy|cap_energy|cap_droop|cap_charge_time|rc_tau|rc_rise_1090|rl_tau|lc_resonance|esr_loss|adc_lsb|adc_snr_ideal|enob|rms_sine|pp_sine|battery_life|wire_res|cu_res|ipc2221_width|mlcc_retention|mlcc_cap|i2c_rp_min|i2c_rp_max|pullup_current|logic_margin_high|logic_margin_low|xtal_cext|setup_slack|hold_slack|dyn_power|charge_per_edge|rise_time_bw|bw_from_rise|knee_freq|ppm_error|baud_error|w_to_dbm|dbm_to_w|db|db20|undb|undb20|wavelength|fspl_db|noise_floor_dbm|friis_nf2|friis_nf3|skin_depth|gamma_from_z|vswr_from_gamma|gamma_from_vswr|return_loss_db|q_factor|microstrip_eeff|microstrip_z0|stripline_z0|prop_delay|critical_length|e3|e6|e12|e24|e48|e96|e192|e3_up|e6_up|e12_up|e24_up|e48_up|e96_up|e192_up|e3_down|e6_down|e12_down|e24_down|e48_down|e96_down|e192_down|sqrt|abs|sign|min|max|hypot|clamp|atan2|floor|ceil|exp|ln|log10|log2|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh)\\b"
+    },
+    {
+      "name": "constant.numeric.physical.nominal",
+      "match": "\\b[+-]?\\d+(\\.\\d+)?([eE][+-]?\\d+)?\\b"
+    },
+    {
+      "name": "entity.name.type.unit.nominal",
+      "match": "(?<=\\d|\\s)(kohm|Mohm|Gohm|ohm|Ω|V|mV|uV|nV|kV|A|mA|uA|nA|pA|kA|F|uF|nF|pF|mF|H|uH|mH|nH|W|mW|uW|kW|MW|J|mJ|uJ|C|Ah|mAh|Wh|kWh|eV|Hz|kHz|MHz|GHz|THz|s|ms|us|µs|ns|ps|min|hr|h|day|K|degC|degF|°C|°F|m|cm|mm|um|µm|nm|mil|in|ft|kg|g|mg|N|Pa|kPa|bar|atm|psi|ppm|ppb|dB|dBm|pct|%|K/W|m/s|m/s\\^2|V/us|A/s)(?![A-Za-z0-9_])"
+    },
+    {
+      "name": "keyword.operator.tolerance.nominal",
+      "match": "(\\+\\-|\\+\\/\\-|±|\\.\\.|->)"
+    },
+    {
+      "name": "keyword.operator.arithmetic.nominal",
+      "match": "(\\+|-|\\*|/|\\^|==|!=|<=|>=|<|>)"
+    }
+  ]
+}

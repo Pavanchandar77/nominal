@@ -1,0 +1,30 @@
+@title  High-side current sense error budget
+@rev    2
+@mc     20000
+
+> A shunt plus a current-sense amplifier measuring up to 5 A. The claim: total
+> measurement error stays under 2% of full scale across tolerance, offset and
+> gain error.
+>
+> Watch what the red team says about this sheet. The error term subtracts two
+> nearly equal currents, so tolerance on the operands is amplified enormously -
+> that is not a bug in the sheet, it is the reason current-sense budgets are
+> hard, and the tool names it.
+
+I_fs     = 5 A          {src: spec, ref: "full-scale definition"}
+R_sh     = 10 mohm +- 0.5% {src: datasheet, part: "WSLP2726L1000FEA", pmax: 2 W}
+G_amp    = 50 +- 0.3%   {src: datasheet, ref: "INA240A2 gain error"}
+V_os     = 0 uV +- 25 uV ~normal {src: datasheet, ref: "input-referred offset, max over temp"}
+I_meas   = 0.5 A .. 5 A {src: spec, ref: "operating current range"}
+T_sh     = 25 degC .. 85 degC {src: spec, ref: "shunt ambient in enclosure"}
+
+V_shunt  = I_meas * R_sh
+V_out    = (V_shunt + V_os) * G_amp
+I_rep    = V_out / (10 mohm * 50)
+err      = (I_rep - I_meas) / I_fs
+P_shunt  = power_i(I_meas, R_sh)
+
+assert err in -2% .. 2% : "total error budget at full scale"
+derate P_shunt < 50% of R_sh.pmax as shunt_power
+
+sweep I_meas from 0.5 A to 5 A steps 40 of err
