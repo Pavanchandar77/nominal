@@ -1,7 +1,9 @@
-# NOMINAL — marketing site
+# Aureline — marketing site
 
 Static HTML. No build step, no framework, no external requests. Every font is a
 system font and every asset is local, so the site loads fast and works forever.
+
+`site/` is the canonical source. The repository root is the GitHub Pages publishing copy. After changing any public page or asset, run `python3 scripts/sync_public_site.py`, review the diff, and push the result to `master`.
 
 ## Structure
 
@@ -26,32 +28,29 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000
 
-## Deploy (all free)
+## Deploy permanently
 
-**Cloudflare Pages** — connect the repo, framework preset "None", output
-directory `/`. Free, fast, global.
+The selected repository is prepared for GitHub Pages. The root publishing copy contains the complete Aureline landing page, docs, blog, pricing page, assets, sitemap, and robots file. In GitHub, open Settings → Pages and choose **Deploy from a branch**, branch **master**, folder **/(root)**. Every push to `master` then updates the public site.
 
-**Netlify** — drag the folder onto app.netlify.com/drop. Done.
+For each future site change:
 
-**GitHub Pages** — push to a repo, Settings → Pages → deploy from branch root.
+```bash
+python3 scripts/sync_public_site.py
+git diff --check
+python3 -m tests.run_all
+git add site index.html pricing.html docs blog assets robots.txt sitemap.xml scripts
+git commit -m "Update Aureline site"
+git push origin master
+```
 
-All three give you a free TLS certificate and a custom domain.
+GitHub Pages provides the stable default URL `https://pavanchandar77.github.io/nominal/`. A custom domain can be connected later from the same Pages settings screen.
 
 ## Before you launch
 
-1. **Pick the name.** `python3 rebrand.py YourName yourname.dev`
-2. **Buy the domain**, point it at your host.
-3. **Wire up checkout.** Replace the two `href="#"` buttons on `pricing.html`
-   with your merchant-of-record checkout links. Use a merchant of record
-   (Polar, Creem, Paddle) rather than raw Stripe — they become the seller of
-   record and handle VAT/GST worldwide, which is the difference between passive
-   income and a tax compliance project.
-4. **Set the contact address** in `assets/partials.js` (currently
-   `hello@example.com`).
-5. **Update the download link** on `pricing.html` to your release URL — a
-   GitHub Releases asset works well and is free.
-6. **Add analytics if you want it.** Plausible or GoatCounter are privacy-
-   respecting and won't undercut the "no telemetry" promise the product makes.
+1. **Connect the domain**, if you own `aureline.systems`, from the GitHub Pages settings screen.
+2. **Wire up checkout** by replacing the licensing email links with your merchant-of-record checkout links.
+3. **Update the download link** on `pricing.html` to the release URL for the current Aureline build.
+4. **Keep source and production synchronized** by running `python3 scripts/sync_public_site.py` before every site commit.
 
 ## Writing more posts
 
